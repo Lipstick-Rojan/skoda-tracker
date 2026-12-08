@@ -167,85 +167,38 @@
     tr.shot{page-break-inside:avoid}
   }
 
-  /* ============ MODERNES DARK THEME ============ */
-  :root{
-    --paper:#17181b; --cream:#0b0c0e; --ink:#e9e9ec; --rule:#f2f2f4; --grid:#2a2c31;
-    --tan:#1e2024; --tan-line:#34363c; --muted:#9a9ca2; --red:#ff3b42; --link:#ff777c;
-  }
-  body{background:#050506}
-  .sheet{box-shadow:0 2px 55px rgba(0,0,0,.7);border:1px solid #242529}
-  .masthead{border-bottom:1px solid #2a2c31}
-  .mast-sub{color:#8d8f95}
-  .pdfbtn{background:#ececef;color:#111}
-  .pdfbtn:hover{background:#fff}
-  .tabbar{border-bottom:1px solid #2a2c31}
-  .tab{background:#1b1c20;border-color:#34363c;color:#9a9ca2}
-  .tab:hover{background:#232429;color:#ececef}
-  .tab.active{background:var(--paper);color:var(--red);border-color:#45474d;border-bottom:2px solid var(--paper)}
-  .tabadd{border-color:#3d3f45;color:#8d8f95}
-  .tabadd:hover{background:#232429}
-  .section-title{color:#f2f2f4}
-  .legsq{border-color:#55575d}
-  .leglbl{color:#c7c8cd}
-  .toolbar{background:#101114;border-top:1px solid #26282d;border-bottom:1px solid #26282d}
-  .toolbar button,.toolbar label.btn{background:#1c1d21;border-color:#3a3c42;color:#e3e3e6}
-  .toolbar button:hover{background:#282a2f}
-  .toolbar input.search{background:#1c1d21;border-color:#3a3c42;color:#e9e9ec}
-  .toolbar input.search::placeholder{color:#78797f}
-  .toolbar .hint{color:#8d8f95}
-  table.tracker th{background:var(--tan);border-color:var(--tan-line);color:#c3c4c9}
-  table.tracker td{background:var(--paper);border-color:var(--grid);color:var(--ink)}
-  .cell-num{color:#f2f2f4}
-  .cell-num .num{color:#f2f2f4;font-weight:700}
-  .chip{background:#232429;border-color:#3a3c42;color:#e9e9ec}
-  .chip .x{color:#9a9ca2}
-  .addchip{border-color:#48494f;color:#b6b7bc}
-  .addchip:hover{background:#232429}
-  .statbtn{color:#e9e9ec}
-  .upd .date,.upd .by{color:#c7c8cd}
-  .note{background:rgba(255,255,255,.045);border-color:rgba(255,255,255,.1)}
-  .note .ts{color:#a6a7ac}
-  .note .del{color:#6b6c72}
-  .addnote{border-color:#48494f;color:#b6b7bc}
-  .addnote:hover{background:rgba(255,255,255,.06)}
-  .frameurl{background:#1c1d21;border-color:#5a3e40;color:#e9e9ec}
-  .frameurl::placeholder{color:#78797f}
-  .frameopen{color:#c7c8cd}
-  .picid{color:var(--link)}
-  .pickstill{background:#1c1d21;border-color:#3a3c42;color:#e3e3e6}
-  .pickstill:hover{background:#282a2f}
-  .thumb{background:#0d0e10;border-color:#3a3c42;color:#777}
-  .prodzone{background:rgba(255,255,255,.035);border-color:#48494f;color:#73b173}
-  .statmenu,.artmenu{background:#1c1d21;border-color:#45474d;box-shadow:0 10px 30px rgba(0,0,0,.65)}
-  .statmenu button,.artmenu button{color:#e9e9ec}
-  .statmenu button:hover,.artmenu button:hover{background:#282a2f}
-  .artmenu .artnew{border-top-color:#333}
-  .footer button{background:#1c1d21;border-color:#3a3c42;color:#e3e3e6}
-  .footer button:hover{background:#282a2f}
-  .count{color:var(--muted)}
-  /* Status: dezenter Farbtint auf dunkel (Text bleibt hell lesbar) */
-  .colors-on tr[data-status=feedback] td{background:color-mix(in srgb,var(--st-feedback) 20%,var(--paper))}
-  .colors-on tr[data-status=approved] td{background:color-mix(in srgb,var(--st-approved) 24%,var(--paper))}
-  .colors-on tr[data-status=newshot] td{background:color-mix(in srgb,var(--st-newshot) 20%,var(--paper))}
-  .colors-on tr[data-status=killed] td{background:color-mix(in srgb,var(--st-killed) 15%,var(--paper))}
-  .colors-on tr[data-status=waiting] td{background:var(--paper)}
-  .colors-on tr[data-status=videogen] td{background:color-mix(in srgb,var(--st-videogen) 20%,var(--paper))}
-  .colors-on tr[data-status=startingframe] td{background:color-mix(in srgb,var(--st-startingframe) 22%,var(--paper))}
-  .colors-on tr[data-status=reviewvideo] td{background:color-mix(in srgb,var(--st-reviewvideo) 26%,var(--paper))}
-  .colors-on tr[data-status=imagegen] td{background:color-mix(in srgb,var(--st-imagegen) 22%,var(--paper))}
-  .colors-on tr[data-status=clientapproval] td{background:color-mix(in srgb,var(--st-clientapproval) 22%,var(--paper))}
-  .colors-on tr[data-status=vfx] td{background:color-mix(in srgb,var(--st-vfx) 22%,var(--paper))}
-  /* Druck: wieder hell/weiß */
+  /* ============ MODERN: schwarzer Header, weisser Body ============ */
+  /* Rahmen dunkel, Inhalt (Tabelle) bleibt original weiss */
+  body{background:#e7e7ea}
+  .sheet{box-shadow:0 10px 50px rgba(0,0,0,.28);border:1px solid #d3d3d8}
+
+  /* Masthead (LIPSTICK-Kopf) — schwarz */
+  .masthead{background:#0d0d0f;border-bottom:none;color:#f2f2f4}
+  .mast-title{color:#fff}
+  .mast-sub{color:#9a9ca2}
+  .mast-right,.upd .date,.upd .by{color:#d2d3d8}
+  .pdfbtn{background:#fff;color:#111;border-color:#fff}
+  .pdfbtn:hover{background:#e4e4e7}
+
+  /* Reiter-Leiste — schwarz, aktiver Reiter weiss (schliesst an die Tabelle an) */
+  .tabbar{background:#0d0d0f;border-bottom:none;padding-bottom:0}
+  .tab{background:#1c1d21;border-color:#2c2d31;color:#b7b8bd}
+  .tab:hover{background:#27282d;color:#fff}
+  .tab.active{background:var(--paper);color:var(--red);border-color:var(--paper);border-bottom:2px solid var(--paper)}
+  .tab .cnt{color:#8a8b90}
+  .tab.active .cnt{color:var(--muted)}
+  .tabadd{border-color:#3a3b40;color:#9a9ca2}
+  .tabadd:hover{background:#27282d;color:#fff}
+
+  /* Druck: Kopf wieder hell/weiss */
   @media print{
-    :root{--paper:#fff;--cream:#fff;--ink:#000;--tan:#efefef;--tan-line:#ccc;--grid:#bbb;--muted:#555;--rule:#111;--red:#c01922;--link:#b0141c;}
     body{background:#fff}
     .sheet{border:none;box-shadow:none}
-    table.tracker td{color:#000}
-    .cell-num,.cell-num .num,.statbtn,.desc,.vig,.upd .date,.upd .by,.frameopen,.section-title{color:#000}
-    .chip{background:#fff;border-color:#b3b3b3;color:#000}
-    .note{background:#fff;border-color:rgba(0,0,0,.12);color:#000}
-    .note .ts{color:#333}
-    .thumb{background:#fbfbfb;border-color:#b7b7b7}
+    .masthead{background:#fff;color:#000}
+    .mast-title{color:#000}
+    .mast-sub,.mast-right,.upd .date,.upd .by{color:#555}
+    .pdfbtn{display:none}
+    .tabbar{background:#fff}
   }
 </style>
 </head>
