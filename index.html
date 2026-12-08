@@ -209,7 +209,31 @@
     .pdfbtn{display:none}
     .tabbar{background:#fff}
     table.tracker th{background:#efefef;color:#000;border-color:#ccc}
+    .cutflags,.rowtools,.backupwrap{display:none !important}
+    .vtag{background:#000 !important;color:#fff !important}
   }
+
+  /* ===== Neue Struktur: Cut-Häkchen, Varianten-Tag, Doppel-Links, Backup, Trenner ===== */
+  .cutflags{display:flex;gap:4px;margin-top:9px;flex-wrap:wrap;align-items:center}
+  .cutflags .cutlbl{font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:#9a9aa0;margin-right:1px}
+  .cutflag{font:600 10px/1 var(--sans,inherit);border:1px solid #cfcfd4;background:#fff;color:#9a9aa0;border-radius:999px;padding:4px 8px;cursor:pointer;transition:all .12s}
+  .cutflag:hover{border-color:#1a1b1f;color:#1a1b1f}
+  .cutflag.on{background:#1a1b1f;border-color:#1a1b1f;color:#fff}
+  .vtag{display:inline-block;font:700 9px/1 var(--sans,inherit);letter-spacing:.08em;text-transform:uppercase;background:#1a1b1f;color:#fff;border-radius:3px;padding:3px 5px;margin-bottom:5px}
+  .framegrp{margin-top:6px}
+  .framegrp .frameurl{width:100%;box-sizing:border-box}
+  .framegrp .frameopen{display:inline-block;margin-top:3px}
+  .emptyhint{padding:26px 22px;color:#8a8a90;font-style:italic;font-size:13px}
+  .tabsep{flex:0 0 auto;width:0;align-self:stretch;margin:6px 8px;border-left:1px solid #34363c}
+  .tab.vfxtab{color:#8fd8c3}
+  .tab.vfxtab.active{color:#0a7d5a}
+  .backupwrap{position:relative;display:inline-block}
+  .backupmenu{display:none;position:absolute;top:calc(100% + 4px);left:0;z-index:40;background:#fff;border:1px solid #cfcfd4;border-radius:5px;box-shadow:0 10px 30px rgba(0,0,0,.16);min-width:230px;padding:5px}
+  .backupmenu.open{display:block}
+  .backupmenu button,.backupmenu label{display:block;width:100%;text-align:left;font:inherit;font-size:12px;border:none;background:none;color:#222;padding:9px 11px;cursor:pointer;border-radius:3px;box-sizing:border-box}
+  .backupmenu button:hover,.backupmenu label:hover{background:#f0f0f2}
+  .backupmenu .bk-hint{color:#9a9aa0;font-size:10.5px;padding:4px 11px 7px;border-top:1px solid #eee;margin-top:3px;cursor:default}
+  .backupmenu .bk-hint:hover{background:none}
 </style>
 </head>
 <body>
@@ -236,8 +260,14 @@
   <div class="toolbar">
     <button id="addRow">+ Zeile</button>
     <button id="print">Drucken / PDF</button>
-    <button id="exportJson">Export (JSON)</button>
-    <label class="btn">Import (JSON)<input type="file" id="importJson" accept="application/json" hidden></label>
+    <div class="backupwrap">
+      <button id="backupBtn" class="btn">Backup ▾</button>
+      <div class="backupmenu" id="backupMenu">
+        <button id="exportJson">⬇ Backup speichern (JSON)</button>
+        <label class="btn">⬆ Aus Backup wiederherstellen…<input type="file" id="importJson" accept="application/json" hidden></label>
+        <div class="bk-hint">Sicherheitskopie. Durch Live-Sync normal nicht nötig.</div>
+      </div>
+    </div>
     <input class="search" id="search" placeholder="Suchen (in diesem Reiter)…">
     <label class="btn" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer" title="Zeilen nach Status einfärben"><input type="checkbox" id="toggleColors"> Farben</label>
     <div class="spacer"></div>
@@ -278,76 +308,148 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 <script type="module">
 const SUPABASE_URL="https://metacbypwfhefqmwzytm.supabase.co";
 const SUPABASE_KEY="sb_publishable_eh0RBDx_1PmoxwYOrkgPBw_iuSAQhdo";
+
+/* ---------- Status-Set (Produktions-Pipeline, klare Begriffe) ---------- */
 const STATUSES=[
-  {key:"feedback",       label:"Feedback",                    color:"#c6d9ec"},
-  {key:"approved",       label:"Approved",                    color:"#d4e8cf"},
-  {key:"newshot",        label:"New Shot",                    color:"#fdf2c4"},
-  {key:"killed",         label:"Killed",                      color:"#d9d9d9"},
-  {key:"waiting",        label:"Waiting",                     color:"#ffffff"},
-  {key:"videogen",       label:"Video Gen",                   color:"#fbf3c5"},
-  {key:"startingframe",  label:"Starting Frame",              color:"#f6d6e6"},
-  {key:"reviewvideo",    label:"Review Video",                color:"#e0d4f0"},
-  {key:"imagegen",       label:"Image Gen",                   color:"#cfe0f5"},
-  {key:"clientapproval", label:"Waiting for Client Approval", color:"#fde5a2"},
-  {key:"vfx",            label:"VFX",                         color:"#fce3cf"},
+  {key:"newshot",        label:"New shot",            color:"#e9e9ec"},
+  {key:"imagegen",       label:"Image gen",           color:"#cfe0f5"},
+  {key:"imagerework",    label:"Image rework",        color:"#ffddbf"},
+  {key:"retouch",        label:"Retouch (Photoshop)", color:"#f2e2b6"},
+  {key:"imageapproved",  label:"Image approved",      color:"#dcebc9"},
+  {key:"videogen",       label:"Video gen",           color:"#cdd6f6"},
+  {key:"videoredo",      label:"Video redo",          color:"#ffd2ce"},
+  {key:"review",         label:"Review (intern)",     color:"#e4d6f2"},
+  {key:"vfx",            label:"VFX / CGI",           color:"#c9ece4"},
+  {key:"clientapproval", label:"Client approval",     color:"#fde5a2"},
+  {key:"final",          label:"Final / approved",    color:"#bde3ab"},
+  {key:"killed",         label:"Killed",              color:"#d9d9d9"},
 ];
 const STATUS_MAP=Object.fromEntries(STATUSES.map(s=>[s.key,s]));
-const STORE_KEY="lipstick_tracker_skoda_1037_v1";
+const STATUS_MIGRATE={feedback:"review",approved:"final",startingframe:"imagegen",reviewvideo:"review",waiting:"newshot","":"newshot"};
+function mapStatus(k){return STATUS_MAP[k]?k:(STATUS_MIGRATE[k]||"newshot");}
+
 let DEFAULT_OWNER="Rojan";
-const AI_TEAM=["Mads Roikjaer"];
-function artistPool(){const s=new Set(AI_TEAM);state.tabs.forEach(t=>t.rows.forEach(r=>(r.artists||[]).forEach(a=>s.add(a))));return [...s];}
+const AI_TEAM=["Mads Roikjaer","Jan Grastorf","Masha Nesterenko","Carlo Haug"];
+function artistPool(){const s=new Set(AI_TEAM);state.shots.forEach(sh=>(sh.artists||[]).forEach(a=>s.add(a)));return [...s];}
 
-/* ---- Shot-Kurzschreibweise ---- */
-function R(num,vig,desc){return {num:num, vignette:vig, description:desc||""};}
+/* ---------- Cutdowns je Variante ---------- */
+const CUTS={
+  combi:[{id:"c30",label:"30"},{id:"c15",label:"15"},{id:"c6",label:"6"}],
+  limo:[{id:"lc15",label:"15"},{id:"lc6",label:"6"}]
+};
+const DEFAULT_VIEWS=[
+  {id:"hero",  name:"Hero 60–75s (Combi)", fmt:"Alle Shots · kompletter Film",            variant:"combi", cut:null,   kind:"master", group:"combi"},
+  {id:"c30",   name:"30s (Combi)",         fmt:"Cutdown aus dem Hero",                     variant:"combi", cut:"c30",  kind:"cut",    group:"combi"},
+  {id:"c15",   name:"15s (Combi)",         fmt:"Cutdown aus dem Hero",                     variant:"combi", cut:"c15",  kind:"cut",    group:"combi"},
+  {id:"c6",    name:"6s (Combi)",          fmt:"Cutdown aus dem Hero",                     variant:"combi", cut:"c6",   kind:"cut",    group:"combi"},
+  {id:"lim30", name:"30s (Limousine)",     fmt:"Limousine-Re-Render · alle Limo-Shots",    variant:"limo",  cut:null,   kind:"master", group:"limo"},
+  {id:"lc15",  name:"15s (Limousine)",     fmt:"Cutdown der Limousine",                    variant:"limo",  cut:"lc15", kind:"cut",    group:"limo"},
+  {id:"lc6",   name:"6s (Limousine)",      fmt:"Cutdown der Limousine",                    variant:"limo",  cut:"lc6",  kind:"cut",    group:"limo"},
+  {id:"vfx",   name:"VFX / CGI",           fmt:"Alle Shots mit Status VFX · für die Post", variant:null,    cut:null,   kind:"vfx",    group:"special"},
+];
 
-const DEFAULT_DATA = {"project": {"number": "1037", "name": "Škoda Octavia", "owner": "Rojan", "lastUpdated": "07.12.26 (Storyboard v2 · 35 Shots)"}, "ui": {"colors": true, "activeTab": "p1"}, "tabs": [{"id": "p1", "name": "1 · In space", "fmt": "Shots 01–05 · weightless, objects float", "rows": [{"num": "1", "vignette": "Pacifier, then a boombox", "description": "SKY · OPENING SHOT · STARTS THE MUSIC — A pacifier drifts towards camera, hits the lens and spins away. We hear a sound first, then the camera pans to a boombox floating on its own; its glitch becomes the score of our film.", "picture": "frames/shot01.jpg"}, {"num": "2", "vignette": "Photo-booth strip", "description": "SKY · EMOTIONAL — Our couple in four frames, curled at the edges, drifting weightless: eight or nine years younger than when we meet them in the car.", "picture": "frames/shot02.jpg"}, {"num": "3", "vignette": "Car reveal", "description": "ROAD · REVEAL — The Octavia comes towards us at the start of its journey: a fast drone pushing hard onto it, flares in the lens.", "picture": "frames/shot03.jpg"}, {"num": "4", "vignette": "Her hand", "description": "INTERIOR · CLOSE — Very close and handheld, on her as she smiles and offers him a crisp. The camera starts to pan right.", "picture": "frames/shot04.jpg"}, {"num": "5", "vignette": "He catches it", "description": "INTERIOR · PAN — The pan lands on him catching it with a small grin, his eyes never leaving the road.", "picture": "frames/shot05.jpg"}]}, {"id": "p2", "name": "2 · Gravity takes hold", "fmt": "Shots 06–09 · becoming a couple", "rows": [{"num": "6", "vignette": "Moving box", "description": "SKY · EXPLOSION — Gravity takes hold: a box bursts open, very close: books, a hairdryer, mugs, an adapter.", "picture": "frames/shot06.jpg"}, {"num": "7", "vignette": "Two toothbrushes in one glass", "description": "SKY · EMOTIONAL — Out of the burst, a pull focus: the glass with two toothbrushes. The first sign of a shared life.", "picture": "frames/shot07.jpg"}, {"num": "8", "vignette": "Close driving", "description": "ROAD · CLOSE — Low sun travels across the rear of the Octavia, the taillights glowing. The camera drifts towards the side window and into the car.", "picture": "frames/shot08.jpg"}, {"num": "9", "vignette": "His hoodie", "description": "INTERIOR · CHARACTER — She's wearing his hoodie, the sleeves far too long. His things are hers.", "picture": "frames/shot09.jpg"}]}, {"id": "p3", "name": "3 · In & out of clouds", "fmt": "Shots 10–13 · a young couple's life", "rows": [{"num": "10", "vignette": "Weekends away", "description": "SKY · YOUNG COUPLE · TRAVEL — The first years, away every weekend: a passport full of stamps and concert wristbands, a tent and a surfboard tumbling behind.", "picture": "frames/shot10.jpg"}, {"num": "11", "vignette": "Skis with mounted boots, then crutches", "description": "SKY · YOUNG COUPLE · FUNNY — Skis with the boots still mounted cut through the frame. A second later: crutches. A whole story in one second.", "picture": "frames/shot11.jpg"}, {"num": "12", "vignette": "Work", "description": "SKY · YOUNG COUPLE · ESCALATION — A phone ringing with work notifications. A laptop shedding post-its one by one. Then one, two, three “Employee of the month” pictures of her.", "picture": "frames/shot12.jpg"}, {"num": "13", "vignette": "A glance", "description": "INTERIOR · CHARACTER — Out of the work chaos: she looks over at him, a romantic glance, and they both smile. It cuts straight into the next chapter.", "picture": "frames/shot13.jpg"}]}, {"id": "p4", "name": "4 · Clouds & speed", "fmt": "Shots 14–18 · moving in, then the dog", "rows": [{"num": "14", "vignette": "House keys", "description": "SKY · MOVING IN — Two keys on a ‘New home’ ring, turning slowly as they fall. Moving in together, long before the wedding, starts small.", "picture": "frames/shot14.jpg"}, {"num": "15", "vignette": "A whole fridge", "description": "SKY · MOVING IN · WIPE — The objects get bigger. After a wide shot the fridge falls towards camera and wipes the frame in all its size. The door swings open — magnets scatter like confetti.", "picture": "frames/shot15.jpg"}, {"num": "16", "vignette": "The whole living room takes flight", "description": "SKY · MOVING IN · BIG — Flying fast through the clouds: the sofa still in its plastic, a half-built IKEA shelf, plants and her bonsai, a ball of yarn unspooling from her knitting. A lamp drags the TV after it.", "picture": "frames/shot16.jpg"}, {"num": "17", "vignette": "The dog arrives", "description": "SKY · A DOG · FUNNY — Closing the chapter: a dog basket, a leash unspooling, a chewed slipper, then the dog himself, paddling through the air after a slice of pizza.", "picture": "frames/shot17.jpg"}, {"num": "18", "vignette": "The Octavia", "description": "ROAD · MOTIVATED CUT — From the dog, possibly via a close-up of the couple, back to the Octavia as it sweeps through a curve. A static camera pans as it passes.", "picture": "frames/shot18.jpg"}]}, {"id": "p5", "name": "5 · Everything at once", "fmt": "Shots 19–23 · wedding, drumroll, baby", "rows": [{"num": "19", "vignette": "They look up", "description": "INTERIOR · LONG SHOT — Wide, inside the car. Both of them look up through the windscreen — something big is looming in the sky.", "picture": "frames/shot19.jpg"}, {"num": "20", "vignette": "She sees it", "description": "INTERIOR · CLOSE — Closer on her: she looks up through the windscreen, a smile spreading across her face — she recognises something.", "picture": "frames/shot20.jpg"}, {"num": "21", "vignette": "Wedding dress, bouquet", "description": "SKY · MARRIAGE · BEAUTIFUL — What she sees: the dress floats, light filtering through it. The bouquet follows, leaving a trail of petals.", "picture": "frames/shot21.jpg"}, {"num": "22", "vignette": "A drum kit", "description": "SKY · DRUMROLL — A whole drum kit tumbles through the sky, sticks spinning beside it: life gets a different rhythm. Still open: the drum kit or an acoustic guitar bouncing in.", "picture": "frames/shot22.jpg"}, {"num": "23", "vignette": "Ultrasound, close", "description": "SKY · A BABY · EMOTIONAL — After the noise of the drums, silence: the print, a slight curl. Everything changes here.", "picture": "frames/shot23.jpg"}]}, {"id": "p6", "name": "6 · The last epic shot", "fmt": "Shots 24–29 · everything converges", "rows": [{"num": "24", "vignette": "The baby things, then the toys", "description": "SKY · A BABY → THE TOYS · RUSH — A stroller, a bottle, wooden blocks, a stuffed penguin, LEGO, with the fridge seven metres behind: everything we've met is still in the air.", "picture": "frames/shot24.jpg"}, {"num": "25", "vignette": "Close on the grille", "description": "ROAD · CLOSE — Close on the front of the Octavia: the grille, the headlights cutting through the light mist. Calm and steady.", "picture": "frames/shot25.jpg"}, {"num": "26", "vignette": "A life around the Octavia", "description": "SKY · WIDE · SLOW MOTION — The time cut: ultra slow motion. A whole life falls towards the car as it drives through; nothing comes close.", "picture": "frames/shot26.jpg"}, {"num": "27", "vignette": "Into the rain", "description": "SKY · DYNAMIC — Inside the rain of objects, everything coming towards camera. Imposing, the weight of a whole life at once. [Frame to come]"}, {"num": "28", "vignette": "The magnet", "description": "SKY · WIDE · CLEAR READ — From behind or in front, a clear wide: a reversed explosion, a cone of objects with the Octavia as the magnet. Three-quarter is fine; the read must be obvious. [Frame to come]"}, {"num": "29", "vignette": "One object's fall", "description": "SKY · OBJECT POV — We follow one object, tumbling, with real speed and vertigo, towards the Skoda. Then we cut inside. [Frame to come]"}]}, {"id": "p7", "name": "7 · The reveal", "fmt": "Shots 30–35 · inside the car, pack shot", "rows": [{"num": "30", "vignette": "The baby", "description": "INTERIOR · PAYOFF · OPENS THE REALITY — Close-up of the baby's face, the pacifier in its mouth. The film's first object — now real. It opens the chapter inside the car.", "picture": "frames/shot30.jpg"}, {"num": "31", "vignette": "Back seat", "description": "INTERIOR · PAYOFF — A pan from close to wider: the dog staring at the baby (maybe after the pacifier), the teddy bear, the bonsai seat-belted in.", "picture": "frames/shot31.jpg"}, {"num": "32", "vignette": "The mother", "description": "INTERIOR · EMOTIONAL — Cut to her: she glances back at the baby, then at him. A short, quiet look.", "picture": "frames/shot32.jpg"}, {"num": "33", "vignette": "Out of the mist", "description": "ROAD · REVEAL — The Octavia emerges in all its beauty, two bicycles on the roof.", "picture": "frames/shot33.jpg"}, {"num": "34", "vignette": "Into the sunset", "description": "ROAD · PACK SHOT — The Octavia drives into the sunset, two bicycles on the roof.", "picture": "frames/shot34.jpg"}, {"num": "35", "vignette": "Endline", "description": "END — Whatever life throws at you. The new Škoda Octavia.", "picture": "frames/shot35.jpg"}]}]};
-let state = clone(DEFAULT_DATA);
+/* ---------- Seed (Fallback, falls DB leer) ---------- */
+const SEED=[
+ {num:"1",vignette:"Pacifier, then a boombox",description:"SKY · OPENING SHOT · STARTS THE MUSIC — A pacifier drifts towards camera, hits the lens and spins away. We hear a sound first, then the camera pans to a boombox floating on its own; its glitch becomes the score of our film.",picture:"frames/shot01.jpg"},
+ {num:"2",vignette:"Photo-booth strip",description:"SKY · EMOTIONAL — Our couple in four frames, curled at the edges, drifting weightless: eight or nine years younger than when we meet them in the car.",picture:"frames/shot02.jpg"},
+ {num:"3",vignette:"Car reveal",description:"ROAD · REVEAL — The Octavia comes towards us at the start of its journey: a fast drone pushing hard onto it, flares in the lens.",picture:"frames/shot03.jpg"},
+ {num:"4",vignette:"Her hand",description:"INTERIOR · CLOSE — Very close and handheld, on her as she smiles and offers him a crisp. The camera starts to pan right.",picture:"frames/shot04.jpg"},
+ {num:"5",vignette:"He catches it",description:"INTERIOR · PAN — The pan lands on him catching it with a small grin, his eyes never leaving the road.",picture:"frames/shot05.jpg"},
+ {num:"6",vignette:"Moving box",description:"SKY · EXPLOSION — Gravity takes hold: a box bursts open, very close: books, a hairdryer, mugs, an adapter.",picture:"frames/shot06.jpg"},
+ {num:"7",vignette:"Two toothbrushes in one glass",description:"SKY · EMOTIONAL — Out of the burst, a pull focus: the glass with two toothbrushes. The first sign of a shared life.",picture:"frames/shot07.jpg"},
+ {num:"8",vignette:"Close driving",description:"ROAD · CLOSE — Low sun travels across the rear of the Octavia, the taillights glowing. The camera drifts towards the side window and into the car.",picture:"frames/shot08.jpg"},
+ {num:"9",vignette:"His hoodie",description:"INTERIOR · CHARACTER — She's wearing his hoodie, the sleeves far too long. His things are hers.",picture:"frames/shot09.jpg"},
+ {num:"10",vignette:"Weekends away",description:"SKY · YOUNG COUPLE · TRAVEL — The first years, away every weekend: a passport full of stamps and concert wristbands, a tent and a surfboard tumbling behind.",picture:"frames/shot10.jpg"},
+ {num:"11",vignette:"Skis with mounted boots, then crutches",description:"SKY · YOUNG COUPLE · FUNNY — Skis with the boots still mounted cut through the frame. A second later: crutches. A whole story in one second.",picture:"frames/shot11.jpg"},
+ {num:"12",vignette:"Work",description:"SKY · YOUNG COUPLE · ESCALATION — A phone ringing with work notifications. A laptop shedding post-its one by one. Then one, two, three “Employee of the month” pictures of her.",picture:"frames/shot12.jpg"},
+ {num:"13",vignette:"A glance",description:"INTERIOR · CHARACTER — Out of the work chaos: she looks over at him, a romantic glance, and they both smile. It cuts straight into the next chapter.",picture:"frames/shot13.jpg"},
+ {num:"14",vignette:"House keys",description:"SKY · MOVING IN — Two keys on a ‘New home’ ring, turning slowly as they fall. Moving in together, long before the wedding, starts small.",picture:"frames/shot14.jpg"},
+ {num:"15",vignette:"A whole fridge",description:"SKY · MOVING IN · WIPE — The objects get bigger. After a wide shot the fridge falls towards camera and wipes the frame in all its size. The door swings open — magnets scatter like confetti.",picture:"frames/shot15.jpg"},
+ {num:"16",vignette:"The whole living room takes flight",description:"SKY · MOVING IN · BIG — Flying fast through the clouds: the sofa still in its plastic, a half-built IKEA shelf, plants and her bonsai, a ball of yarn unspooling from her knitting. A lamp drags the TV after it.",picture:"frames/shot16.jpg"},
+ {num:"17",vignette:"The dog arrives",description:"SKY · A DOG · FUNNY — Closing the chapter: a dog basket, a leash unspooling, a chewed slipper, then the dog himself, paddling through the air after a slice of pizza.",picture:"frames/shot17.jpg"},
+ {num:"18",vignette:"The Octavia",description:"ROAD · MOTIVATED CUT — From the dog, possibly via a close-up of the couple, back to the Octavia as it sweeps through a curve. A static camera pans as it passes.",picture:"frames/shot18.jpg"},
+ {num:"19",vignette:"They look up",description:"INTERIOR · LONG SHOT — Wide, inside the car. Both of them look up through the windscreen — something big is looming in the sky.",picture:"frames/shot19.jpg"},
+ {num:"20",vignette:"She sees it",description:"INTERIOR · CLOSE — Closer on her: she looks up through the windscreen, a smile spreading across her face — she recognises something.",picture:"frames/shot20.jpg"},
+ {num:"21",vignette:"Wedding dress, bouquet",description:"SKY · MARRIAGE · BEAUTIFUL — What she sees: the dress floats, light filtering through it. The bouquet follows, leaving a trail of petals.",picture:"frames/shot21.jpg"},
+ {num:"22",vignette:"A drum kit",description:"SKY · DRUMROLL — A whole drum kit tumbles through the sky, sticks spinning beside it: life gets a different rhythm. Still open: the drum kit or an acoustic guitar bouncing in.",picture:"frames/shot22.jpg"},
+ {num:"23",vignette:"Ultrasound, close",description:"SKY · A BABY · EMOTIONAL — After the noise of the drums, silence: the print, a slight curl. Everything changes here.",picture:"frames/shot23.jpg"},
+ {num:"24",vignette:"The baby things, then the toys",description:"SKY · A BABY → THE TOYS · RUSH — A stroller, a bottle, wooden blocks, a stuffed penguin, LEGO, with the fridge seven metres behind: everything we've met is still in the air.",picture:"frames/shot24.jpg"},
+ {num:"25",vignette:"Close on the grille",description:"ROAD · CLOSE — Close on the front of the Octavia: the grille, the headlights cutting through the light mist. Calm and steady.",picture:"frames/shot25.jpg"},
+ {num:"26",vignette:"A life around the Octavia",description:"SKY · WIDE · SLOW MOTION — The time cut: ultra slow motion. A whole life falls towards the car as it drives through; nothing comes close.",picture:"frames/shot26.jpg"},
+ {num:"27",vignette:"Into the rain",description:"SKY · DYNAMIC — Inside the rain of objects, everything coming towards camera. Imposing, the weight of a whole life at once. [Frame to come]",picture:null},
+ {num:"28",vignette:"The magnet",description:"SKY · WIDE · CLEAR READ — From behind or in front, a clear wide: a reversed explosion, a cone of objects with the Octavia as the magnet. Three-quarter is fine; the read must be obvious. [Frame to come]",picture:null},
+ {num:"29",vignette:"One object's fall",description:"SKY · OBJECT POV — We follow one object, tumbling, with real speed and vertigo, towards the Skoda. Then we cut inside. [Frame to come]",picture:null},
+ {num:"30",vignette:"The baby",description:"INTERIOR · PAYOFF · OPENS THE REALITY — Close-up of the baby's face, the pacifier in its mouth. The film's first object — now real. It opens the chapter inside the car.",picture:"frames/shot30.jpg"},
+ {num:"31",vignette:"Back seat",description:"INTERIOR · PAYOFF — A pan from close to wider: the dog staring at the baby (maybe after the pacifier), the teddy bear, the bonsai seat-belted in.",picture:"frames/shot31.jpg"},
+ {num:"32",vignette:"The mother",description:"INTERIOR · EMOTIONAL — Cut to her: she glances back at the baby, then at him. A short, quiet look.",picture:"frames/shot32.jpg"},
+ {num:"33",vignette:"Out of the mist",description:"ROAD · REVEAL — The Octavia emerges in all its beauty, two bicycles on the roof.",picture:"frames/shot33.jpg"},
+ {num:"34",vignette:"Into the sunset",description:"ROAD · PACK SHOT — The Octavia drives into the sunset, two bicycles on the roof.",picture:"frames/shot34.jpg"},
+ {num:"35",vignette:"Endline",description:"END — Whatever life throws at you. The new Škoda Octavia.",picture:"frames/shot35.jpg"},
+];
+
+let state={
+  project:{number:"1037",name:"Škoda Octavia",owner:"Rojan",lastUpdated:""},
+  ui:{colors:true,activeView:"hero"},
+  views:clone(DEFAULT_VIEWS),
+  shots:[]
+};
 function clone(o){return JSON.parse(JSON.stringify(o))}
-state.ui = state.ui || {colors:true, activeTab:(state.tabs[0]||{}).id};
-if(!state.ui.activeTab && state.tabs[0]) state.ui.activeTab=state.tabs[0].id;
-state.tabs.forEach(t=>{t.rows=(t.rows||[]).map(r=>newRow(r));});
-/* Migration: alte Shot-Beschreibung aus Notes Director -> neue Description-Spalte */
-state.tabs.forEach(t=>t.rows.forEach(r=>{ if(!r.description && r.notesDirector && r.notesDirector.length){ r.description=r.notesDirector.map(n=>n.body).join("\n\n"); r.notesDirector=[]; } }));
-
-function uid(){return "r"+Math.random().toString(36).slice(2,9)}
+function uid(){return "s"+Math.random().toString(36).slice(2,9)}
 function pad(n){return String(n).padStart(2,"0")}
 function nowStamp(){const d=new Date();return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${String(d.getFullYear()).slice(2)}, ${pad(d.getHours())}:${pad(d.getMinutes())}`}
+function nowDate(){const d=new Date();return `${pad(d.getDate())}.${pad(d.getMonth()+1)}.${String(d.getFullYear()).slice(2)}`}
 function stamp(){return nowStamp()}
-function newRow(o={}){return{
-  id:o.id||uid(), num:o.num||"", vignette:o.vignette||"",
-  picture:o.picture||null, pictureId:o.pictureId||"", frameUrl:o.frameUrl||"",
+
+function newShot(o={}){return{
+  id:o.id||uid(),
+  variant:o.variant||"combi",
+  num:o.num||"",
+  vignette:o.vignette||"",
   description:o.description||"",
-  artists:o.artists||[], status:o.status||"waiting", statusLabel:o.statusLabel??"",
+  picture:o.picture||null, pictureId:o.pictureId||"",
+  baseUrl:o.baseUrl||"", baseDate:o.baseDate||"",
+  videoUrl:o.videoUrl||o.frameUrl||"", videoDate:o.videoDate||"",
+  cuts:Object.assign({},o.cuts||{}),
+  artists:o.artists||[],
+  status:mapStatus(o.status||"newshot"), statusLabel:o.statusLabel??"",
   updDate:o.updDate||"", updBy:o.updBy||"",
   producerImg:o.producerImg||null,
   notesProducer:o.notesProducer||[], notesDirector:o.notesDirector||[], notesAgency:o.notesAgency||[], notesClient:o.notesClient||[]
 }}
 
-/* tabs helpers */
-function curTab(){return state.tabs.find(t=>t.id===state.ui.activeTab) || state.tabs[0];}
-function curRows(){return curTab().rows;}
+/* ---------- Views / Shots Helfer ---------- */
+function curView(){return state.views.find(v=>v.id===state.ui.activeView)||state.views[0];}
+function variantShots(variant){return state.shots.filter(s=>s.variant===variant);}
+function viewShots(v){
+  if(!v) return [];
+  if(v.kind==="vfx") return state.shots.filter(s=>s.status==="vfx");
+  return state.shots.filter(s=>s.variant===v.variant && (v.cut? !!(s.cuts&&s.cuts[v.cut]) : true));
+}
+function curShots(){return viewShots(curView());}
+function shotById(id){return state.shots.find(s=>s.id===id);}
 
-/* ---------- Supabase Live-Sync (Multi-Tab) ---------- */
-let sb=null, ready=false, pendingReload=false, reloadTimer=null, saveTimer=null, dirty=false;
-const snap={};          // rowId -> JSON(data) ; "__loc_"+id -> tab|pos
+/* ---------- Supabase Live-Sync ---------- */
+let sb=null, ready=false, saveTimer=null, dirty=false;
+const snap={};
 const snapMeta={v:null};
 function markDot(t){const d=document.getElementById("savedot");if(d)d.textContent=t;}
 function save(){dirty=true;clearTimeout(saveTimer);markDot("…");saveTimer=setTimeout(pushChanges,300);}
-function metaObj(){return {project:state.project, ui:state.ui, tabs:state.tabs.map(t=>({id:t.id,name:t.name,fmt:t.fmt||""}))};}
+function metaObj(){return {schema:2, project:state.project, ui:state.ui, views:state.views.map(v=>Object.assign({},v))};}
 
 async function pushChanges(){
   if(!ready||!sb)return;
   dirty=false;
   try{
-    const ups=[];
-    state.tabs.forEach(t=>t.rows.forEach((r,i)=>{
-      if(!r.id)r.id="s"+Math.random().toString(36).slice(2,9);
-      const js=JSON.stringify(r), loc=t.id+"|"+i;
-      if(snap[r.id]!==js || snap["__loc_"+r.id]!==loc) ups.push({id:r.id,tab:t.id,pos:i,data:r});
-    }));
+    const ups=[]; const order={};
+    state.shots.forEach(s=>{
+      if(!s.id)s.id=uid();
+      const variant=s.variant||"combi"; order[variant]=(order[variant]||0);
+      const pos=order[variant]++; const js=JSON.stringify(s), loc=variant+"|"+pos;
+      if(snap[s.id]!==js || snap["__loc_"+s.id]!==loc) ups.push({id:s.id,tab:variant,pos,data:s});
+    });
     if(ups.length){const{error}=await sb.from("rows").upsert(ups);if(error)throw error;
       ups.forEach(u=>{snap[u.id]=JSON.stringify(u.data);snap["__loc_"+u.id]=u.tab+"|"+u.pos;});}
-    const curIds=new Set();state.tabs.forEach(t=>t.rows.forEach(r=>curIds.add(r.id)));
+    const curIds=new Set(state.shots.map(s=>s.id));
     const del=Object.keys(snap).filter(id=>!id.startsWith("__loc_")&&!curIds.has(id));
     if(del.length){const{error}=await sb.from("rows").delete().in("id",del);if(error)throw error;
       del.forEach(id=>{delete snap[id];delete snap["__loc_"+id];});}
@@ -359,14 +461,15 @@ async function pushChanges(){
 }
 
 async function boot(){
-  if(String(SUPABASE_URL).indexOf("__")>=0){markDot("● lokal · noch kein Sync");render();return;}
+  if(String(SUPABASE_URL).indexOf("__")>=0){markDot("● lokal · noch kein Sync");ready=false;seedIfEmpty();render();return;}
   markDot("verbinde…");
   try{
     const {createClient}=window.supabase;
     sb=createClient(SUPABASE_URL,SUPABASE_KEY,{realtime:{params:{eventsPerSecond:10}}});
     await loadFromDb(false); subscribeRealtime();
-  }catch(e){console.error("boot",e);markDot("⚠︎ Offline — Verbindung fehlgeschlagen");ready=false;render();}
+  }catch(e){console.error("boot",e);markDot("⚠︎ Offline — Verbindung fehlgeschlagen");ready=false;seedIfEmpty();render();}
 }
+function seedIfEmpty(){ if(!state.shots.length) state.shots=SEED.map(s=>newShot(Object.assign({},s,{variant:"combi",cuts:{}}))); }
 
 async function loadFromDb(preserveScroll){
   const [{data:dbRows,error:e1},{data:metas,error:e2}]=await Promise.all([
@@ -376,83 +479,76 @@ async function loadFromDb(preserveScroll){
   if(e1)throw e1; if(e2)throw e2;
   const y=window.scrollY, meta=(metas&&metas[0]&&metas[0].data)||null;
   Object.keys(snap).forEach(k=>delete snap[k]);
-  if(meta && meta.tabs && meta.tabs.length){
+
+  if(meta && meta.schema===2){
     if(meta.project)state.project=meta.project;
     if(meta.ui)state.ui=meta.ui;
-    state.tabs=meta.tabs.map(td=>({id:td.id,name:td.name,fmt:td.fmt||"",
-      rows:(dbRows||[]).filter(r=>r.tab===td.id).sort((a,b)=>a.pos-b.pos).map(r=>newRow(r.data))}));
+    if(meta.views&&meta.views.length)state.views=meta.views;
+    const combi=(dbRows||[]).filter(r=>r.tab==="combi").sort((a,b)=>a.pos-b.pos).map(r=>newShot(r.data));
+    const limo =(dbRows||[]).filter(r=>r.tab==="limo").sort((a,b)=>a.pos-b.pos).map(r=>newShot(r.data));
+    state.shots=combi.concat(limo);
     (dbRows||[]).forEach(r=>{const id=(r.data&&r.data.id)||r.id;snap[id]=JSON.stringify(r.data);snap["__loc_"+id]=r.tab+"|"+r.pos;});
     snapMeta.v=JSON.stringify(metaObj());
-    if(!state.ui.activeTab||!state.tabs.find(t=>t.id===state.ui.activeTab))state.ui.activeTab=state.tabs[0].id;
-    ready=true;
-  }else{
-    state.tabs.forEach(t=>t.rows.forEach(r=>{if(!r.id)r.id="s"+Math.random().toString(36).slice(2,9)}));
-    ready=true; await pushChanges();
+    if(!state.views.find(v=>v.id===state.ui.activeView))state.ui.activeView=state.views[0].id;
+    ready=true; render(); if(preserveScroll)window.scrollTo(0,y); return;
   }
-  render();
+
+  /* ---- Migration Alt-Struktur (p1..p7) ODER Erstbefüllung -> Schema 2 ---- */
+  state.views=clone(DEFAULT_VIEWS);
+  state.ui={colors:true,activeView:"hero"};
+  if(meta&&meta.project)state.project=meta.project;
+  if(dbRows&&dbRows.length){
+    const order=(meta&&meta.tabs&&meta.tabs.length)?meta.tabs.map(t=>t.id):["p1","p2","p3","p4","p5","p6","p7"];
+    const idx=id=>{const i=order.indexOf(id);return i<0?999:i;};
+    const sorted=dbRows.slice().sort((a,b)=> idx(a.tab)-idx(b.tab) || a.pos-b.pos);
+    state.shots=sorted.map(r=>newShot(Object.assign({},r.data,{id:(r.data&&r.data.id)||r.id,variant:"combi",cuts:{}})));
+  }else{
+    state.shots=SEED.map(s=>newShot(Object.assign({},s,{variant:"combi",cuts:{}})));
+  }
+  renumber();
+  state.project.lastUpdated=state.project.lastUpdated||("Umgestellt "+nowDate());
+  ready=true; render();
+  await pushChanges();   // schreibt Schema 2 + Combi-Rows (Alt-Rows werden per id überschrieben)
   if(preserveScroll)window.scrollTo(0,y);
 }
 
 function editingNow(){const a=document.activeElement;return a&&a.closest&&a.closest('#rows tr, .masthead [contenteditable], .section-title [contenteditable]');}
 function rowFocused(id){const a=document.activeElement;return a&&a.closest&&a.closest('tr[data-id="'+id+'"]');}
-function findLoc(id){for(const t of state.tabs){const i=t.rows.findIndex(r=>r.id===id);if(i>=0)return{tab:t,idx:i};}return null;}
-function replaceRowDom(id){
-  const idx=curRows().findIndex(r=>r.id===id);
-  const tr=document.querySelector('#rows tr[data-id="'+id+'"]');
-  if(idx<0){ if(tr) tr.remove(); return; }
-  const nt=renderRow(curRows()[idx],idx);
-  if(tr) tr.replaceWith(nt); else renderRows();
-}
-/* Realtime: NUR die geänderte Zeile gezielt aktualisieren — die bearbeitete Zeile NIE anfassen (kein Voll-Render, kein Fokus-Verlust). */
+
 function applyRemoteRow(rec){
-  const data=rec.data, id=(data&&data.id)||rec.id, tabId=rec.tab, pos=rec.pos;
-  if(snap[id]===JSON.stringify(data)){snap["__loc_"+id]=tabId+"|"+pos;return;} // eigener Echo
-  snap[id]=JSON.stringify(data); snap["__loc_"+id]=tabId+"|"+pos;
-  if(rowFocused(id)) return; // wird gerade getippt -> in Ruhe lassen
-  const loc=findLoc(id), target=state.tabs.find(t=>t.id===tabId);
-  if(loc && loc.tab.id===tabId){
-    loc.tab.rows[loc.idx]=newRow(data);
-    if(tabId===state.ui.activeTab) replaceRowDom(id); else renderTabs();
-  } else {
-    if(loc) loc.tab.rows.splice(loc.idx,1);
-    if(target){ target.rows.splice(Math.min(pos,target.rows.length),0,newRow(data)); }
-    if(!editingNow()) renderRows();
-    renderTabs();
+  const data=rec.data, id=(data&&data.id)||rec.id, variant=rec.tab, pos=rec.pos;
+  if(snap[id]===JSON.stringify(data)){snap["__loc_"+id]=variant+"|"+pos;return;}
+  snap[id]=JSON.stringify(data); snap["__loc_"+id]=variant+"|"+pos;
+  if(rowFocused(id)) return;
+  const ex=shotById(id);
+  if(ex){ Object.assign(ex,newShot(data)); }
+  else{
+    let insertIdx=state.shots.length;
+    for(let i=state.shots.length-1;i>=0;i--){if(state.shots[i].variant===variant){insertIdx=i+1;break;}}
+    if(variant==="combi"){ insertIdx=variantShots("combi").length; }
+    state.shots.splice(insertIdx,0,newShot(data));
   }
-  updateCount();
+  if(!editingNow()) renderRows();
+  renderTabs(); updateCount();
 }
 function applyRemoteDelete(id){
-  if(snap[id]===undefined) return; // haben wir selbst gelöscht
+  if(snap[id]===undefined) return;
   delete snap[id]; delete snap["__loc_"+id];
-  const loc=findLoc(id); if(!loc) return;
-  const wasActive=loc.tab.id===state.ui.activeTab;
-  loc.tab.rows.splice(loc.idx,1);
-  if(wasActive && !editingNow()){ renderRows(); }
-  else { const tr=document.querySelector('#rows tr[data-id="'+id+'"]'); if(tr && !editingNow()) tr.remove(); }
+  const i=state.shots.findIndex(s=>s.id===id); if(i<0) return;
+  state.shots.splice(i,1);
+  if(!editingNow()) renderRows();
   renderTabs(); updateCount();
 }
 function applyRemoteMeta(m){
   if(!m) return; snapMeta.v=JSON.stringify(m);
   if(m.project) state.project=m.project;
-  if(m.ui){ const at=state.ui.activeTab; state.ui=m.ui; if(!state.ui.activeTab) state.ui.activeTab=at; }
-  if(m.tabs){
-    const byId={}; state.tabs.forEach(t=>byId[t.id]=t);
-    state.tabs=m.tabs.map(td=>{const ex=byId[td.id]; return {id:td.id,name:td.name,fmt:td.fmt||"",rows:ex?ex.rows:[]};});
-    if(!state.tabs.find(t=>t.id===state.ui.activeTab)&&state.tabs[0]) state.ui.activeTab=state.tabs[0].id;
-  }
-  const foc=document.activeElement;
-  document.querySelectorAll("[data-bind]").forEach(el=>{
-    if(el.isContentEditable && el===foc) return;
-    const key=el.getAttribute("data-bind"); let v; const t=curTab();
-    if(key==="_tabname")v=t.name; else if(key==="_tabfmt")v=t.fmt?("· "+t.fmt):""; else{const p=key.split(".");v=state;for(const k of p)v=v?.[k];}
-    el.textContent=v??"";
-  });
-  document.querySelector('.sheet').classList.toggle('colors-on',!!(state.ui&&state.ui.colors));
-  const tc=document.getElementById('toggleColors');if(tc)tc.checked=!!(state.ui&&state.ui.colors);
-  renderTabs(); renderLegend(); updateCount();
+  if(m.ui){ const at=state.ui.activeView; state.ui=m.ui; if(!state.ui.activeView)state.ui.activeView=at; }
+  if(m.views) state.views=m.views;
+  if(!state.views.find(v=>v.id===state.ui.activeView)&&state.views[0]) state.ui.activeView=state.views[0].id;
+  if(!editingNow()) render();
 }
 function subscribeRealtime(){
-  sb.channel("rt-verivox")
+  sb.channel("rt-skoda-1037")
     .on("postgres_changes",{event:"*",schema:"public",table:"rows"},p=>{
       if(p.eventType==="DELETE") applyRemoteDelete(p.old.id); else applyRemoteRow(p.new);
     })
@@ -460,41 +556,45 @@ function subscribeRealtime(){
     .subscribe(s=>{if(s==="SUBSCRIBED")markDot("● live · alle Änderungen werden geteilt")});
 }
 
-function renumber(){let n=1;state.tabs.forEach(t=>t.rows.forEach(r=>{r.num=String(n++);}));}
+/* ---------- Nummerierung: pro Variante nach Reihenfolge ---------- */
+function renumber(){
+  let n=1; state.shots.forEach(s=>{if(s.variant==="combi")s.num=String(n++);});
+  let m=1; state.shots.forEach(s=>{if(s.variant==="limo")s.num=String(m++);});
+}
+
+/* ---------- Render ---------- */
 function render(){
   renumber();
-  const t=curTab();
+  const v=curView();
   document.querySelectorAll("[data-bind]").forEach(el=>{
-    const key=el.getAttribute("data-bind");
-    let v;
-    if(key==="_tabname") v=t.name;
-    else if(key==="_tabfmt") v=t.fmt?("· "+t.fmt):"";
-    else {const p=key.split(".");v=state;for(const k of p)v=v?.[k];}
-    if(el.isContentEditable){if(document.activeElement!==el)el.textContent=v??""}else el.textContent=v??"";
+    const key=el.getAttribute("data-bind"); let val;
+    if(key==="_tabname") val=v.name;
+    else if(key==="_tabfmt") val=v.fmt?("· "+v.fmt):"";
+    else {const p=key.split(".");val=state;for(const k of p)val=val?.[k];}
+    if(el.isContentEditable){if(document.activeElement!==el)el.textContent=val??""}else el.textContent=val??"";
   });
-  document.querySelector('.sheet').classList.toggle('colors-on', !!(state.ui&&state.ui.colors));
   const tc=document.getElementById('toggleColors'); if(tc) tc.checked=!!(state.ui&&state.ui.colors);
   renderTabs(); renderLegend(); renderRows(); updateCount();
 }
 function renderTabs(){
   const bar=document.getElementById("tabbar"); bar.innerHTML="";
-  state.tabs.forEach(t=>{
-    const b=document.createElement("button"); b.className="tab"+(t.id===state.ui.activeTab?" active":"");
-    b.innerHTML=`${esc(t.name)}<span class="cnt">${t.rows.length}</span>`;
-    b.onclick=()=>{state.ui.activeTab=t.id;save();render();};
-    // Doppelklick = umbenennen
-    b.ondblclick=()=>{const n=prompt("Reiter umbenennen:",t.name);if(n&&n.trim()){t.name=n.trim();save();render();}};
+  let lastGroup=null;
+  state.views.forEach(v=>{
+    if(lastGroup!==null && v.group!==lastGroup){const sep=document.createElement("span");sep.className="tabsep";bar.appendChild(sep);}
+    lastGroup=v.group;
+    const b=document.createElement("button"); b.className="tab"+(v.id===state.ui.activeView?" active":"")+(v.kind==="vfx"?" vfxtab":"");
+    b.innerHTML=`${esc(v.name)}<span class="cnt">${viewShots(v).length}</span>`;
+    b.onclick=()=>{state.ui.activeView=v.id;save();render();};
+    b.ondblclick=()=>{const n=prompt("Reiter umbenennen:",v.name);if(n&&n.trim()){v.name=n.trim();save();render();}};
     bar.appendChild(b);
   });
-  const add=document.createElement("button");add.className="tabadd";add.textContent="+ Reiter";
-  add.onclick=()=>{const n=prompt("Name des neuen Reiters:");if(n&&n.trim()){const id="t"+Math.random().toString(36).slice(2,7);state.tabs.push({id,name:n.trim(),fmt:"",rows:[]});state.ui.activeTab=id;save();render();}};
-  bar.appendChild(add);
 }
 function updateCount(){
-  const n=curRows().length; const total=state.tabs.reduce((a,t)=>a+t.rows.length,0);
-  const txt=`${n} Shots in „${curTab().name}" · ${total} gesamt`;
-  document.getElementById("count").textContent=txt;
-  document.getElementById("count2").textContent=txt;
+  const v=curView(); const n=viewShots(v).length;
+  const combi=variantShots("combi").length, limo=variantShots("limo").length;
+  const txt=`${n} Shots in „${v.name}" · Combi ${combi} · Limo ${limo}`;
+  const c1=document.getElementById("count"),c2=document.getElementById("count2");
+  if(c1)c1.textContent=txt; if(c2)c2.textContent=txt;
 }
 function renderLegend(){
   const box=document.getElementById("legend");box.innerHTML="";
@@ -504,24 +604,44 @@ function renderLegend(){
 }
 function renderRows(){
   const tb=document.getElementById("rows");tb.innerHTML="";
-  curRows().forEach((row,idx)=>tb.appendChild(renderRow(row,idx)));
+  const v=curView();
+  const list=viewShots(v);
+  if(!list.length){
+    const tr=document.createElement("tr");const td=document.createElement("td");td.colSpan=11;td.className="emptyhint";
+    td.textContent = v.kind==="vfx"
+      ? "Noch keine Shots mit Status „VFX / CGI“. Setze bei einem Shot den Status auf VFX — dann erscheint er hier automatisch."
+      : (v.kind==="cut" ? `Noch keine Shots in diesem Cut. Öffne „${v.variant==="limo"?"30s (Limousine)":"Hero 60–75s (Combi)"}" und aktiviere die Cut-Häkchen (${(CUTS[v.variant]||[]).map(c=>c.label).join("/")}) bei den Shots, die hier rein sollen.`
+                        : "Noch keine Shots. Mit „+ Zeile“ anlegen.");
+    tr.appendChild(td);tb.appendChild(tr);applySearch();return;
+  }
+  list.forEach(s=>tb.appendChild(renderRow(s,v)));
   applySearch();
 }
-function renderRow(row,idx){
+function renderRow(row,view){
   const tr=document.createElement("tr");tr.className="shot";tr.dataset.status=row.status;tr.dataset.id=row.id;
+  const colorsOn=!!(state.ui&&state.ui.colors);
 
+  /* # + Tools + Cut-Häkchen */
   const tdNum=document.createElement("td");tdNum.className="cell-num";
-  tdNum.innerHTML=`<span class="num">${esc(row.num)}</span>`;
-  const tools=document.createElement("div");tools.className="rowtools";
-  tools.innerHTML=`<button title="Zeile darunter">＋</button><button title="Zeile löschen">✕</button>`;
-  tools.children[0].onclick=()=>{curRows().splice(idx+1,0,newRow({num:""}));save();render()};
-  tools.children[1].onclick=()=>{if(confirm("Zeile löschen?")){curRows().splice(idx,1);save();render()}};
-  tdNum.appendChild(tools);tr.appendChild(tdNum);
+  let head="";
+  if(view.kind==="vfx") head=`<span class="vtag">${row.variant==="limo"?"Limo":"Combi"}</span>`;
+  tdNum.innerHTML=head+`<span class="num">${esc(row.num)}</span>`;
+  if(view.kind==="master"){
+    const tools=document.createElement("div");tools.className="rowtools";
+    tools.innerHTML=`<button title="Shot darunter einfügen">＋</button><button title="Shot ganz löschen">✕</button>`;
+    tools.children[0].onclick=()=>{const i=state.shots.indexOf(row);state.shots.splice(i+1,0,newShot({variant:row.variant}));touch();save();render()};
+    tools.children[1].onclick=()=>{if(confirm("Shot ganz löschen (aus allen Cuts)?")){const i=state.shots.indexOf(row);if(i>=0)state.shots.splice(i,1);touch();save();render()}};
+    tdNum.appendChild(tools);
+  }
+  if(view.kind!=="vfx") tdNum.appendChild(cutToggles(row));
+  tr.appendChild(tdNum);
 
+  /* Shot (Vignette) */
   const tdVig=document.createElement("td");tdVig.className="c-vig";
   tdVig.innerHTML=`<span class="vig" contenteditable>${esc(row.vignette)}</span>`;
   bindText(tdVig.querySelector(".vig"),v=>{row.vignette=v});tr.appendChild(tdVig);
 
+  /* Description */
   const tdDesc=document.createElement("td");tdDesc.className="c-desc";
   tdDesc.innerHTML=`<div class="desc" contenteditable>${esc(row.description||"")}</div>`;
   const de=tdDesc.querySelector(".desc");
@@ -529,6 +649,7 @@ function renderRow(row,idx){
   de.addEventListener("blur",()=>{row.description=de.innerText;touch();save()});
   tr.appendChild(tdDesc);
 
+  /* Picture + Doppel-Frame.io-Links */
   const tdPic=document.createElement("td");const pic=document.createElement("div");pic.className="pic";
   const thumb=document.createElement("div");thumb.className="thumb";
   paintImg(thumb,row.picture,"Drop / Paste /\nPick Image");
@@ -536,14 +657,12 @@ function renderRow(row,idx){
   wireImage(thumb,d=>{row.picture=d;save();render()},()=>{row.picture=null;save();render()});
   const picid=document.createElement("div");picid.className="picid";picid.contentEditable=true;picid.textContent=row.pictureId||"";
   bindText(picid,v=>{row.pictureId=v});
-  const furl=document.createElement("input");furl.className="frameurl";furl.type="text";furl.placeholder="Replace Frame.io URL";furl.value=row.frameUrl||"";
-  const open=document.createElement("a");open.className="frameopen";open.textContent="↗ Open Frame.io Folder";
-  function updateOpen(){if(row.frameUrl){open.href=row.frameUrl;open.target="_blank";open.rel="noopener";open.classList.remove("disabled")}else{open.removeAttribute("href");open.classList.add("disabled")}}
-  furl.addEventListener("input",()=>{row.frameUrl=furl.value.trim();updateOpen();save()});
-  furl.addEventListener("blur",()=>{row.frameUrl=furl.value.trim();updateOpen();touch();save()});
-  updateOpen();
-  pic.appendChild(thumb);pic.appendChild(picid);pic.appendChild(furl);pic.appendChild(open);tdPic.appendChild(pic);tr.appendChild(tdPic);
+  pic.appendChild(thumb);pic.appendChild(picid);
+  pic.appendChild(frameField(row,"base"));
+  pic.appendChild(frameField(row,"video"));
+  tdPic.appendChild(pic);tr.appendChild(tdPic);
 
+  /* Artists */
   const tdArt=document.createElement("td");const chips=document.createElement("div");chips.className="chips";
   row.artists.forEach((a,ai)=>{const c=document.createElement("span");c.className="chip";
     c.innerHTML=`<span>${esc(a)}</span><span class="x" title="entfernen">×</span>`;
@@ -561,23 +680,26 @@ function renderRow(row,idx){
   addWrap.appendChild(addc);addWrap.appendChild(amenu);chips.appendChild(addWrap);
   tdArt.appendChild(chips);tr.appendChild(tdArt);
 
+  /* Status */
   const tdStat=document.createElement("td");const sw=document.createElement("div");sw.className="statwrap";
-  const st=STATUS_MAP[row.status]||STATUS_MAP.waiting;
+  const st=STATUS_MAP[row.status]||STATUS_MAP.newshot;
   const btn=document.createElement("button");btn.className="statbtn";
-  btn.textContent=row.statusLabel || (row.status==="waiting"?"—":st.label);
+  btn.textContent=row.statusLabel || st.label;
   const menu=document.createElement("div");menu.className="statmenu";
   STATUSES.forEach(s=>{const b=document.createElement("button");
     b.innerHTML=`<span class="sq" style="background:${s.color}"></span>${s.label}`;
-    b.onclick=()=>{row.status=s.key;row.statusLabel=s.key==="waiting"?"":s.label;row.updDate=nowStamp();row.updBy=state.project.owner;touch();save();render()};
+    b.onclick=()=>{row.status=s.key;row.statusLabel=s.label;row.updDate=nowDate();row.updBy=state.project.owner;touch();save();render()};
     menu.appendChild(b)});
   btn.onclick=e=>{e.stopPropagation();closeMenus();menu.classList.add("open")};
   sw.appendChild(btn);sw.appendChild(menu);tdStat.appendChild(sw);tr.appendChild(tdStat);
 
+  /* Last updated */
   const tdUpd=document.createElement("td");tdUpd.className="upd";
   tdUpd.innerHTML=`<div class="date" contenteditable>${esc(row.updDate)}</div><div class="by" contenteditable>${esc(row.updBy)}</div>`;
   bindText(tdUpd.querySelector(".date"),v=>{row.updDate=v});bindText(tdUpd.querySelector(".by"),v=>{row.updBy=v});
   tr.appendChild(tdUpd);
 
+  /* Producer (Bild + Notizen) */
   const tdProd=document.createElement("td");const pz=document.createElement("div");pz.className="prodzone";
   if(row.producerImg){pz.classList.add("hasimg");pz.style.backgroundImage=`url(${row.producerImg})`;pz.innerHTML=""}else pz.textContent="Drop / Paste / Pick Image";
   pz.innerHTML+=`<button class="rm" title="entfernen">✕</button>`;
@@ -587,7 +709,40 @@ function renderRow(row,idx){
   tr.appendChild(notesCell(row,"notesDirector"));
   tr.appendChild(notesCell(row,"notesAgency"));
   tr.appendChild(notesCell(row,"notesClient"));
+
+  if(colorsOn){const col=st.color; if(col)[...tr.children].forEach(td=>{td.style.background=col;});}
   return tr;
+}
+function cutToggles(shot){
+  const cuts=CUTS[shot.variant]||[];
+  const wrap=document.createElement("div");wrap.className="cutflags";
+  const lbl=document.createElement("span");lbl.className="cutlbl";lbl.textContent="Cut:";wrap.appendChild(lbl);
+  cuts.forEach(c=>{const b=document.createElement("button");
+    const on=!!(shot.cuts&&shot.cuts[c.id]);
+    b.className="cutflag"+(on?" on":"");b.textContent=c.label;b.title=(on?"Ist in":"Nicht in")+" "+c.label+"s — klicken zum Umschalten";
+    b.onclick=(e)=>{e.stopPropagation();shot.cuts=shot.cuts||{};shot.cuts[c.id]=!on;touch();save();render();};
+    wrap.appendChild(b);});
+  return wrap;
+}
+function frameField(shot,kind){
+  const urlKey=kind+"Url", dateKey=kind+"Date";
+  const label=kind==="base"?"Base-Image":"Video";
+  const wrap=document.createElement("div");wrap.className="framegrp";
+  const inp=document.createElement("input");inp.className="frameurl";inp.type="text";
+  inp.placeholder=label+" · Frame.io URL";inp.value=shot[urlKey]||"";
+  const open=document.createElement("a");open.className="frameopen";
+  function upd(){
+    if(shot[urlKey]){open.href=shot[urlKey];open.target="_blank";open.rel="noopener";open.classList.remove("disabled");
+      open.textContent="↗ "+label+(shot[dateKey]?(" · Stand "+shot[dateKey]):"");}
+    else{open.removeAttribute("href");open.classList.add("disabled");open.textContent="↗ "+label;}
+  }
+  inp.addEventListener("focus",()=>{inp.dataset.prev=inp.value;});
+  inp.addEventListener("input",()=>{shot[urlKey]=inp.value.trim();upd();save();});
+  inp.addEventListener("blur",()=>{const val=inp.value.trim();const prev=(inp.dataset.prev||"").trim();
+    shot[urlKey]=val; if(val&&val!==prev)shot[dateKey]=nowDate(); if(!val)shot[dateKey]="";
+    touch();upd();save();});
+  upd();
+  wrap.appendChild(inp);wrap.appendChild(open);return wrap;
 }
 function notesCell(row,key){const td=document.createElement("td");td.appendChild(notesWrap(row,key));return td;}
 function notesWrap(row,key){
@@ -632,31 +787,46 @@ function wireImage(el,onSet,onClear){
   el.addEventListener("paste",e=>{const it=e.clipboardData&&e.clipboardData.items;if(!it)return;for(const x of it){if(x.type.startsWith("image/")){putImage(x.getAsFile(),onSet);e.preventDefault();break}}});
   el.tabIndex=0;
 }
-function addRow(){const t=Math.max(0,...curRows().map(r=>parseInt(r.num,10)).filter(n=>!isNaN(n)))+1;curRows().push(newRow({num:String(t)}));save();render();window.scrollTo(0,document.body.scrollHeight)}
+function addRow(){
+  const v=curView();
+  if(v.kind==="vfx"){alert("Der VFX-Reiter sammelt automatisch alle Shots mit Status „VFX / CGI“. Setze bei einem Shot den Status auf VFX, dann erscheint er hier.");return;}
+  const variant=v.variant;
+  let insertIdx=state.shots.length;
+  for(let i=state.shots.length-1;i>=0;i--){if(state.shots[i].variant===variant){insertIdx=i+1;break;}}
+  if(variant==="combi") insertIdx=variantShots("combi").length;
+  const cuts={}; if(v.cut)cuts[v.cut]=true;
+  state.shots.splice(insertIdx,0,newShot({variant,cuts}));
+  touch();save();render();window.scrollTo(0,document.body.scrollHeight);
+}
 function applySearch(){
-  const q=(document.getElementById("search").value||"").toLowerCase().trim();
+  const el=document.getElementById("search"); if(!el)return;
+  const q=(el.value||"").toLowerCase().trim();
   document.querySelectorAll("#rows tr.shot").forEach(tr=>{
     if(!q){tr.classList.remove("hidden-row");return}
     tr.classList.toggle("hidden-row", !tr.innerText.toLowerCase().includes(q));
   });
 }
 document.addEventListener("click",closeMenus);
-function closeMenus(){document.querySelectorAll(".statmenu.open,.artmenu.open").forEach(m=>m.classList.remove("open"))}
+function closeMenus(){document.querySelectorAll(".statmenu.open,.artmenu.open,.backupmenu.open").forEach(m=>m.classList.remove("open"))}
 document.getElementById("addRow").onclick=addRow;
 document.getElementById("addRow2").onclick=addRow;
 document.getElementById("print").onclick=()=>window.print();
 document.getElementById("pdfTop").onclick=()=>window.print();
 document.getElementById("search").addEventListener("input",applySearch);
 document.getElementById("toggleColors").addEventListener("change",e=>{state.ui.colors=e.target.checked;save();render()});
-document.getElementById("exportJson").onclick=()=>{const b=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`verivox-1029-tracker.json`;a.click()};
-document.getElementById("importJson").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{state=JSON.parse(r.result);state.tabs.forEach(t=>t.rows=t.rows.map(x=>newRow(x)));save();render()}catch(err){alert("Ungültige JSON-Datei")}};r.readAsText(f)};
+(function(){const bb=document.getElementById("backupBtn"),bm=document.getElementById("backupMenu");
+  if(bb&&bm)bb.onclick=(e)=>{e.stopPropagation();const open=bm.classList.contains("open");closeMenus();if(!open)bm.classList.add("open");};})();
+document.getElementById("exportJson").onclick=()=>{const b=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`skoda-1037-tracker-${nowDate().replace(/\./g,"-")}.json`;a.click()};
+document.getElementById("importJson").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);
+  if(d.shots){state.project=d.project||state.project;state.ui=d.ui||state.ui;state.views=d.views||state.views;state.shots=(d.shots||[]).map(newShot);}
+  else if(d.tabs){ /* Alt-Backup */ const all=[];(d.tabs||[]).forEach(t=>(t.rows||[]).forEach(rw=>all.push(newShot(Object.assign({},rw,{variant:"combi",cuts:{}})))));state.shots=all;state.views=clone(DEFAULT_VIEWS);state.ui={colors:true,activeView:"hero"};}
+  renumber();save();render();}catch(err){alert("Ungültige JSON-Datei")}};r.readAsText(f)};
 document.querySelectorAll(".masthead [contenteditable][data-bind]").forEach(el=>{
   const key=el.getAttribute("data-bind"); if(key.startsWith("_"))return;
   const p=key.split(".");
   el.addEventListener("input",()=>{let o=state;for(let i=0;i<p.length-1;i++)o=o[p[i]];o[p[p.length-1]]=el.textContent;save()});
 });
-// Reiter-Name via Section-Title editierbar
-document.querySelector('.section-title [data-bind="_tabname"]').addEventListener("blur",function(){const v=this.textContent.trim();if(v){curTab().name=v;save();render();}});
+document.querySelector('.section-title [data-bind="_tabname"]').addEventListener("blur",function(){const v=this.textContent.trim();if(v){curView().name=v;save();render();}});
 
 boot();
 </script>
